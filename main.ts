@@ -1,29 +1,33 @@
-// Your Alarm Clock Writes Your Excuse Note
-// Writes one funny line (1-200 characters) to /output/entry.txt,
-// falling back to ./output/entry.txt when /output is not writable.
+// Alarm-clock excuse note, confessed by the clock itself.
+// Emits exactly one line to the grader's entry file.
 
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import * as fs from "node:fs";
+import * as path from "node:path";
 
-const line =
-  "Please excuse him: I rang at 7, he hit snooze six times, and I was so flattered he kept begging for nine more minutes with me that I stopped waking him and started picking curtains.";
+const excuse: string =
+  "Please excuse him: I rang at 7, he hit snooze six times, and I was so flattered he kept begging for nine more minutes with me that I stopped waking him and started choosing curtains.";
 
-if (line.length < 1 || line.length > 200 || /[\r\n]/.test(line)) {
-  throw new Error(
-    `entry must be one line of 1-200 characters, got ${line.length}`,
-  );
+const size = [...excuse].length;
+if (size === 0 || size > 200 || excuse.includes("\n")) {
+  throw new Error(`bad excuse length: ${size}`);
 }
 
-function writeEntry(path: string): void {
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, line, "utf8");
-}
+const candidates = [
+  "/output/entry.txt",
+  path.resolve(process.cwd(), "output", "entry.txt"),
+];
 
-try {
-  writeEntry("/output/entry.txt");
-} catch {
-  writeEntry(join(process.cwd(), "output", "entry.txt"));
+let saved = "";
+for (const target of candidates) {
+  try {
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, excuse, { encoding: "utf8" });
+    saved = target;
+    break;
+  } catch {
+    // try the next candidate location
+  }
 }
+if (!saved) throw new Error("could not write entry.txt anywhere");
 
-console.log(line);
-console.log(`(${line.length} characters)`);
+process.stdout.write(`${excuse}\n(${size} characters, saved to ${saved})\n`);
